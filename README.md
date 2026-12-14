@@ -348,3 +348,9 @@ Le prompt personnalise la rédaction du listing. Le contrat des neuf sections V1
 ### Menu autonome « Generation AI »
 
 Un accès direct « Generation AI » est affiché au premier niveau du menu latéral pour les administrateurs et les délégués (`#page=generationAI`), indépendamment des groupes Articles et Fiches. La page ouvre les réglages du prompt et des clés, permet de choisir OpenAI/Gemini, d’enregistrer son prompt et de rétablir V10, sans sélectionner ou modifier un article. Les mêmes réglages par compte sont utilisés dans les fiches existantes. La page ne déclenche aucune génération payante : elle propose un lien explicite vers Articles ou Mes produits pour générer un listing depuis le titre et la photo d’un produit. Les raccourcis déjà présents dans les fiches restent disponibles.
+
+### Compatibilité des clés Gemini standard et auth
+
+Le contrôle local n’exige plus le préfixe `AIza`. Les clés Google AI Studio sont traitées comme des jetons opaques, y compris les clés auth et les formats plus longs, dans une limite de 4096 caractères ASCII visibles. Les espaces et caractères invisibles de bord issus du presse-papiers sont retirés. Les clés OpenAI collées dans Gemini, les URLs, JSON, espaces internes et caractères permettant une injection d’en-tête sont refusés sans afficher leur valeur. Le format OpenAI reste inchangé.
+
+L’acceptation locale signifie uniquement « clé enregistrée », pas « clé validée par Google ». La validité, les restrictions API, le modèle et le quota sont vérifiés par Google lors de la génération. Les clés restent chiffrées et transmises uniquement en en-tête `x-goog-api-key` au fournisseur sélectionné. Référence sur les clés standard/auth : https://ai.google.dev/gemini-api/docs/api-key.
