@@ -185,7 +185,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Referrer-Policy','same-origin');
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/api/version'&&req.method==='GET'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(appRelease));}
- if(req.method==='GET'&&/^\/api\/jumia-article-image\/[a-f0-9]{64}$/.test(url.pathname)){const im=articleJumiaSource.image(url.pathname.split('/').pop());if(!im){res.writeHead(404);return res.end();}res.setHeader('Content-Type',im.mime);return res.end(im.bytes);}
+ if(req.method==='GET'&&/^\/api\/jumia-article-image\/[a-f0-9]{64}(?:\.jpg)?$/.test(url.pathname)){const im=await articleJumiaSource.imageForJumia(url.pathname.split('/').pop());if(!im){res.writeHead(404);return res.end();}res.setHeader('Content-Type',im.mime);return res.end(im.bytes);}
  if (!['GET','HEAD'].includes(req.method) && (req.headers['sec-fetch-site']==='cross-site' || (req.headers.origin && new URL(req.headers.origin).host!==req.headers.host))) {
  res.writeHead(403);return res.end('Origine non autorisée');
  }
