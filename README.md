@@ -390,3 +390,9 @@ Pour une création depuis un article, le formulaire inclut directement **Generat
 ### Éviter le retour des activations déjà confirmées dans l’alerte
 
 La sauvegarde d’une boutique conserve désormais les marqueurs de réactivation du listing, lorsqu’il garde le même SKU, produit et PRODUCT_SID. Lors du chargement de l’état administrateur, les confirmations historiques du même compte/shop/listing sont utilisées pour restaurer les marqueurs locaux manquants et auditer cette réparation. Aucune requête d’activation ou de stock n’est envoyée à Jumia pour cette restauration. Le prix, le stock et l’activité du listing ne sont pas modifiés. Les annulations déjà couvertes disparaissent de l’alerte ; une nouvelle commande annulée Out of stock reste signalée.
+
+### BeautyMarket par marque
+
+Le menu administrateur **Articles → BeautyMarket par marque** indexe le catalogue public BeautyMarket via des pages de 250 produits et présente les marques telles que déclarées par le fournisseur. Le premier chargement affiche sa progression ; l’index SQLite, ses marques et les fiches compactes sont conservés six heures et un chargement interrompu reprend à la page suivante au prochain accès. Les pages de produits sont limitées à 48 lignes, avec variante, prix MAD, disponibilité et lien source. Aucun tri ou filtre interdit par les règles robots n’est utilisé.
+
+L’import appelle le parcours sécurisé existant avec la fiche de la marque sélectionnée : contrôle de variante, relecture du prix/disponibilité, contrôle de la marque actuelle, détection des doublons et préparation de l’image JPEG locale. Le stock GestStock d’une nouvelle fiche reste zéro ; les articles existants restent inchangés. Les boutons ouvrent ensuite la fiche et la création Jumia avec vérification explicite. L’index du fournisseur n’est pas un inventaire GestStock et aucune quantité fournisseur n’est ajoutée automatiquement.
