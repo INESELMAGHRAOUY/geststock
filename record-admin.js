@@ -23,13 +23,14 @@ function handleRecordAdmin({db,body,user,list,save}){
  Object.assign(updated,{label:data.label.trim(),category:data.category.trim(),date:data.date,amount:data.amount,amountCents:Math.round(data.amount*100),supplierId:supplier?.id||null,supplierName:supplier?.name||'',reference:String(data.reference||''),notes:String(data.notes||'')});
  }else if(kind==='documents'){
  if(!Array.isArray(data.lines)||!data.lines.length||!Number.isFinite(data.tax)||data.tax<0||data.tax>100)throw Error('Document invalide');
+ if(data.date!==undefined&&!validDate(data.date))throw Error('Date de vente invalide');
  const lines=data.lines.map(l=>{const product=list('products').find(p=>p.id===l.productId);if(!product||!Number.isFinite(l.qty)||l.qty<=0||!Number.isFinite(l.price)||l.price<0)throw Error('Ligne invalide');validateProductQuantity(product,l.qty);return {productId:product.id,name:product.name,qty:l.qty,price:l.price};});
  const client=data.clientId?list('clients').find(c=>c.id===data.clientId):null;if(data.clientId&&!client)throw Error('Client introuvable');
- Object.assign(updated,{lines,tax:data.tax,clientId:client?.id||null,clientName:client?.name||'Client comptoir',total:lines.reduce((s,l)=>s+l.qty*l.price,0)*(1+data.tax/100)});
+ Object.assign(updated,{date:data.date??old.date,lines,tax:data.tax,clientId:client?.id||null,clientName:client?.name||'Client comptoir',total:lines.reduce((s,l)=>s+l.qty*l.price,0)*(1+data.tax/100)});
  }else if(kind==='movements'){
- const lines=require('./purchase').purchaseLines(data,list('products'));
+ if(data.date!==undefined&&!validDate(data.date))throw Error('Date du bon fournisseur invalide');const lines=require('./purchase').purchaseLines(data,list('products'));
  const supplier=data.supplierId?list('suppliers').find(x=>x.id===data.supplierId):null;if(data.supplierId&&!supplier)throw Error('Fournisseur introuvable');
- Object.assign(updated,{lines,total:lines.reduce((sum,l)=>sum+l.total,0),name:lines.map(l=>l.name).join(', '),supplierId:supplier?.id||null,reference:String(data.reference||''),supplierName:supplier?.name||''});
+ Object.assign(updated,{date:data.date??old.date,lines,total:lines.reduce((sum,l)=>sum+l.total,0),name:lines.map(l=>l.name).join(', '),supplierId:supplier?.id||null,reference:String(data.reference||''),supplierName:supplier?.name||''});
  }else if(kind==='inventories'){
  const product=list('products').find(p=>p.id===old.productId);if(!product||!Number.isFinite(data.counted)||data.counted<0)throw Error('Quantité comptée invalide');validateProductQuantity(product,data.counted);
  const delta=data.counted-old.previousStock;Object.assign(updated,{counted:data.counted,delta});
@@ -55,7 +56,7 @@ function handleRecordAdmin({db,body,user,list,save}){
  return [];
  };
  const differences=new Map();for(const [id,q] of stockEffects(old))differences.set(id,(differences.get(id)||0)-q);for(const [id,q] of stockEffects(updated))differences.set(id,(differences.get(id)||0)+q);
- for(const [id,delta] of differences){if(!delta)continue;const product=list('products').find(p=>p.id===id);if(!product||product.stock+delta<0)throw Error('Stock insuffisant pour cette modification');save('products',{...product,stock:product.stock+delta},id);}
+ for(const [id,delta] of differences){if(!delta)continue;const product=list('products').find(p=>p.id===id);if(!product||delta<0&&product.stock+delta<0&&!(kind==='documents'&&updated.type==='Facture'))throw Error('Stock insuffisant pour cette modification');save('products',{...product,stock:product.stock+delta},id);}
  updated.updatedAt=new Date().toISOString();updated.updatedBy=user.name;save(kind,updated,old.id);auditRecord(db,kind,old,updated,user,body.action==='setActive'?(updated.active?'Réactivation':'Désactivation'):'Modification',body.reason.trim());db.exec('COMMIT');return {id:old.id};
  }catch(e){db.exec('ROLLBACK');throw e;}
 }
