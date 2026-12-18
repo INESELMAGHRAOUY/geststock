@@ -6,4 +6,5 @@ function purchaseLines(data,products){
  validateProductQuantity(p,l.qty);
  return {productId:p.id,name:p.name,sku:p.sku||'',barcode:p.barcode||'',qty:l.qty,unitPrice,discount,total:Math.round(l.qty*unitPrice*(1-discount/100)*100)/100};});
 }
-module.exports={purchaseLines};
+function purchaseDocument(data,products,prior={}){return require('./public/purchase-fees').totals(purchaseLines(data,products),data,prior);}
+module.exports={purchaseLines,purchaseDocument};

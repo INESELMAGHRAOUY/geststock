@@ -28,9 +28,9 @@ function handleRecordAdmin({db,body,user,list,save}){
  const client=data.clientId?list('clients').find(c=>c.id===data.clientId):null;if(data.clientId&&!client)throw Error('Client introuvable');
  Object.assign(updated,{date:data.date??old.date,lines,tax:data.tax,clientId:client?.id||null,clientName:client?.name||'Client comptoir',total:lines.reduce((s,l)=>s+l.qty*l.price,0)*(1+data.tax/100)});
  }else if(kind==='movements'){
- if(data.date!==undefined&&!validDate(data.date))throw Error('Date du bon fournisseur invalide');const lines=require('./purchase').purchaseLines(data,list('products'));
+ if(data.date!==undefined&&!validDate(data.date))throw Error('Date du bon fournisseur invalide');const purchase=require('./purchase').purchaseDocument(data,list('products'),old),lines=purchase.lines;
  const supplier=data.supplierId?list('suppliers').find(x=>x.id===data.supplierId):null;if(data.supplierId&&!supplier)throw Error('Fournisseur introuvable');
- Object.assign(updated,{date:data.date??old.date,lines,total:lines.reduce((sum,l)=>sum+l.total,0),name:lines.map(l=>l.name).join(', '),supplierId:supplier?.id||null,reference:String(data.reference||''),supplierName:supplier?.name||''});
+ Object.assign(updated,{...purchase,date:data.date??old.date,name:lines.map(l=>l.name).join(', '),supplierId:supplier?.id||null,reference:String(data.reference||''),supplierName:supplier?.name||''});
  }else if(kind==='inventories'){
  const product=list('products').find(p=>p.id===old.productId);if(!product||!Number.isFinite(data.counted)||data.counted<0)throw Error('Quantité comptée invalide');validateProductQuantity(product,data.counted);
  const delta=data.counted-old.previousStock;Object.assign(updated,{counted:data.counted,delta});

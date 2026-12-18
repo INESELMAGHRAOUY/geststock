@@ -1,7 +1,7 @@
 function latestPurchaseCost(product,movements){
  const receipts=movements.filter(m=>m.active!==false&&m.status!=='pending'&&(m.lines||[m]).some(l=>l.productId===product.id&&Number.isFinite(l.unitPrice))).sort((a,b)=>String(b.receivedAt||b.date||'').localeCompare(String(a.receivedAt||a.date||''))||(b.id||0)-(a.id||0));
  const receipt=receipts[0];if(!receipt)return {lastPurchasePrice:product.purchasePrice??0,purchaseSourceId:null};
- const lines=(receipt.lines||[receipt]).filter(l=>l.productId===product.id&&Number.isFinite(l.unitPrice));const qty=lines.reduce((n,l)=>n+l.qty,0),total=lines.reduce((n,l)=>n+(l.total??l.qty*l.unitPrice*(1-(l.discount||0)/100)),0);
+ const lines=(receipt.lines||[receipt]).filter(l=>l.productId===product.id&&Number.isFinite(l.unitPrice));const qty=lines.reduce((n,l)=>n+l.qty,0),total=lines.reduce((n,l)=>n+(l.landedTotal??l.total??l.qty*l.unitPrice*(1-(l.discount||0)/100)),0);
  return {lastPurchasePrice:Math.round(total/qty*100)/100,purchaseSourceId:receipt.id,purchaseSourceReference:receipt.reference||'#'+receipt.id};
 }
 function stockBreakdown(product,movements,documents,inventories=[],jumiaOrders=[],delegatePurchases=[]){
