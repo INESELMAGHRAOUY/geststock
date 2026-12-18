@@ -74,11 +74,11 @@ async function verifyPassword(value,stored) {
  return crypto.timingSafeEqual(candidate,Buffer.from(hash,'hex'));
 }
 const failures = new Map();
-const sessions = new Map();
-const sessionLifetime = 8*60*60*1000;
+const {createSessions,IDLE_MS:sessionLifetime}=require('./auth-sessions');
 fs.mkdirSync(path.join(__dirname,'data'),{recursive:true});
 const databasePath = path.resolve(process.env.DB_PATH || path.join(__dirname,'data/stock.db'));
 const db = new DatabaseSync(databasePath);
+const sessions=createSessions({db});
 db.exec(`PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY,kind TEXT NOT NULL,data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL);
@@ -95,7 +95,7 @@ const initialization=(async()=>{
  }
 })();
 const publicUser=user=>({id:user.id,username:user.username,name:user.name,role:isJumiaDelegate(user)?'jumia_delegate':user.role,storeIds:assignedStores(user),email:user.email||'',emailVerified:!!user.email_verified,phone:user.phone||'',whatsapp:user.whatsapp||'',approvalStatus:user.approval_status||'approved',requestedAt:user.requested_at||'',active:!!user.active});
-function revokeUser(id){for(const [key,session] of sessions) if(session.userId===id)sessions.delete(key);}
+function revokeUser(id){sessions.revokeUser(id);}
 setupRecurring(db);
 syncRecurring(db);
 setInterval(()=>{try{syncRecurring(db);}catch(e){console.error('Charges périodiques :',e.message);}},60*1000).unref();
@@ -197,7 +197,7 @@ const server=http.createServer(async(req,res)=>{
  const cookieOptions = `; HttpOnly; SameSite=Strict; Path=/${cookieName.startsWith('__Host-')?'; Secure':''}`;
  const token=(req.headers.cookie||'').split(';').map(c=>c.trim()).find(c=>c.startsWith(cookieName+'='))?.slice(cookieName.length+1);
  const now=Date.now();
- for(const [key,session] of sessions) if(session.expires<=now) sessions.delete(key);
+ sessions.cleanup();
  if(url.pathname==='/api/login' && req.method==='POST') {
  const address=req.socket.remoteAddress;
  for(const [key,value] of failures) if(now-value.start>60000) failures.delete(key);
@@ -237,6 +237,7 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname.startsWith('/api/')){res.writeHead(401,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Session expirée. Veuillez vous reconnecter.'}));}
  res.writeHead(303,{Location:'/login'});return res.end();
  }
+ if(url.pathname==='/api/session/activity'||url.pathname==='/api/session/status'){if(req.method==='POST')req.resume();if(url.pathname.endsWith('/activity')&&req.method!=='POST'||url.pathname.endsWith('/status')&&req.method!=='GET')throw Error('Méthode invalide');const session=localOnly?{expires:Date.now()+sessionLifetime}:url.pathname.endsWith('/activity')?sessions.touch(token):sessions.get(token);if(!session){res.writeHead(401,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'Session expirée après 3 heures sans activité.'}));}if(!localOnly&&url.pathname.endsWith('/activity'))res.setHeader('Set-Cookie',`${cookieName}=${token}; Max-Age=${sessionLifetime/1000}${cookieOptions}`);res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({expiresAt:session.expires,idleMs:sessionLifetime}));}
  if(req.method==='GET'&&/^\/api\/product-audit\/\d+$/.test(url.pathname)){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(readProductAudit({db,list,user:currentUser,id:Number(url.pathname.split('/')[3]),query:url.searchParams})));}
  if(url.pathname==='/api/sales-history'&&req.method==='GET'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(readSalesHistory({user:currentUser,list,query:url.searchParams})));}
  if(url.pathname==='/api/login-history'&&req.method==='GET'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(readLoginHistory({db,user:currentUser,query:url.searchParams})));}
@@ -543,7 +544,7 @@ const server=http.createServer(async(req,res)=>{
  if(kind==='products'){db.exec('BEGIN');try{if(productImage){body.imageId=Number(db.prepare('INSERT INTO product_images(name,mime,content) VALUES(?,?,?)').run(productImage.name,productImage.mime,productImage.bytes).lastInsertRowid);body.imageName=productImage.name;}const id=save(kind,{...body,active:true,createdAt:new Date().toISOString(),createdBy:currentUser.name});db.exec('COMMIT');return res.end(JSON.stringify({id}));}catch(e){db.exec('ROLLBACK');throw e;}}
  return res.end(JSON.stringify({id:save(kind,{...body,active:true})}));
  }
- const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!['index.html','app.js','bank-import.js','personal-finance.js','personal-report.js','finance-categories.js','personal-loans.js','style.css','login.js','login-history.js','sales-history.js','sold-products.js','jumia-trends.js','telegram-import.js','telegram-private-import.js','telegram-availability.js','whatsapp.js','invoice-share.js','supplier-stock.js','jumia-product-status-test.js','jumia-auto-rupture.js','jumia-price-control.js','beautymarket-import.js','beautymarket-bestsellers.js','beautymarket-brands.js','supplier-brand-catalog.js','article-jumia.js','article-ai.js','jumia-content.js','jumia-content-editor.js','jumia-pricing-fees.js','price-alerts.js','supplier-email-settings.js','jumia-api-connection.js','jumia-api-order-check.js','product-autocomplete.js','product-pickers.js','product-type.js','product-image-controls.js','purchase-reference.js','purchase-fees.js','product-quantity.js','purchase-drafts.js','purchase-history-filters.js','product-audit.js','form-submission.js','barcode-scanner.js','zxing-browser.min.js','zxing-browser.LICENSE','google-complete.js','charges.js','amount-words.js','cheque-print.js','admin-records.js','settlement-math.js','settlements.js','jumia-math.js','jumia-out-of-stock.js','jumia.js','jumia-import.js','jumia-delegate.js','delegate-purchases.js','jumia-delivery-requests.js','delivery-pricing.js','jumia-temporary-math.js','jumia-temporary.js'].includes(file)){res.writeHead(404);return res.end();}
+ const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!['index.html','app.js','bank-import.js','personal-finance.js','personal-report.js','finance-categories.js','personal-loans.js','style.css','login.js','login-history.js','sales-history.js','sold-products.js','jumia-trends.js','telegram-import.js','telegram-private-import.js','telegram-availability.js','whatsapp.js','invoice-share.js','supplier-stock.js','jumia-product-status-test.js','jumia-auto-rupture.js','jumia-price-control.js','beautymarket-import.js','beautymarket-bestsellers.js','beautymarket-brands.js','supplier-brand-catalog.js','article-jumia.js','article-ai.js','jumia-content.js','jumia-content-editor.js','jumia-pricing-fees.js','price-alerts.js','supplier-email-settings.js','jumia-api-connection.js','jumia-api-order-check.js','product-autocomplete.js','product-pickers.js','product-type.js','product-image-controls.js','purchase-reference.js','purchase-fees.js','session-activity.js','product-quantity.js','purchase-drafts.js','purchase-history-filters.js','product-audit.js','form-submission.js','barcode-scanner.js','zxing-browser.min.js','zxing-browser.LICENSE','google-complete.js','charges.js','amount-words.js','cheque-print.js','admin-records.js','settlement-math.js','settlements.js','jumia-math.js','jumia-out-of-stock.js','jumia.js','jumia-import.js','jumia-delegate.js','delegate-purchases.js','jumia-delivery-requests.js','delivery-pricing.js','jumia-temporary-math.js','jumia-temporary.js'].includes(file)){res.writeHead(404);return res.end();}
  if(file==='index.html')recordVisit({db,req,res,user:currentUser,page:'/',secure:cookieName.startsWith('__Host-')});
  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');const content=fs.readFileSync(path.join(__dirname,'public',file));res.end(file.endsWith('.html')?versionHtml(content.toString('utf8'),appRelease):content);
  }catch(e){res.writeHead(e.status||400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:e.message}));}
