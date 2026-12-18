@@ -1,6 +1,7 @@
 const modes={cash:{type:'Facture',label:'Espèce',method:'Espèces'},credit:{type:'Facture',label:'Crédit'},card:{type:'Facture',label:'TPE',method:'Carte'},cheque:{type:'Facture',label:'Chèque',method:'Chèque'},quote:{type:'Devis',label:'Devis'},returnCash:{type:'Retour',label:'Retour Espèce',method:'Espèces',refund:true},returnCredit:{type:'Retour',label:'Retour Crédit'}};
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 function normalizeClientOperation(body,list){
+ if(body.date!==undefined&&!validDate(body.date))throw Error('Date de l’opération invalide');
  const explicit=body.operationMode!==undefined,mode=explicit?body.operationMode:body.type==='Retour'?'returnCredit':body.type==='Devis'?'quote':body.type==='Facture'?'credit':'';
  const spec=modes[mode];if(!spec)throw Error('Choisissez un type d’opération valide');
  if(explicit&&!list('clients').some(c=>c.id===body.clientId&&c.active!==false))throw Error('Choisissez un client actif');

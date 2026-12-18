@@ -10,7 +10,7 @@ function handleRecordAdmin({db,body,user,list,save}){
  db.exec('BEGIN IMMEDIATE');try{
  const kind=body.kind,old=list(kind).find(x=>x.id===body.id);if(!old)throw Error('Élément introuvable');
  if(JSON.stringify(old)!==body.expectedRecord)throw Error('Cet élément a changé. Rechargez la page avant de modifier.');
- let updated={...old};
+ let updated={...old},refundCorrection=null;
  if(body.action==='setActive'){
  if(typeof body.active!=='boolean'||body.active===(old.active!==false))throw Error('État invalide');updated.active=body.active;
  }else{
@@ -40,8 +40,9 @@ function handleRecordAdmin({db,body,user,list,save}){
  }else throw Error('Utilisez le formulaire Modifier de cet élément');
  }
  if(kind==='movements')assertUniquePurchaseReference(list('movements'),updated,old.id);
+ if(kind==='documents'&&body.action==='modify'&&body.data?.adjustReturnRefund===true){const payment=list('settlements').find(p=>p.id===old.paymentId),linked=list('settlements').filter(p=>p.active!==false&&p.side==='client'&&p.allocations?.some(a=>a.billId===old.id));if(old.type!=='Retour'||old.operationMode!=='returnCash'||!payment||payment.active===false||payment.side!=='client'||payment.direction!=='out'||payment.method!=='Espèces'||payment.status!=='validated'||!payment.automaticOperation||payment.sourceDocumentId!==old.id||payment.partyId!==old.clientId||payment.allocations?.length!==1||payment.allocations[0].billId!==old.id||payment.allocations[0].amountCents!==-payment.amountCents||linked.length!==1||JSON.stringify(payment)!==body.data.expectedRefund)throw Error('Le remboursement lié a changé ou ne peut pas être corrigé automatiquement. Rouvrez le formulaire.');if(updated.clientId!==old.clientId)throw Error('Conservez le client du remboursement lié.');const amountCents=Math.round(updated.total*100);if(!Number.isSafeInteger(amountCents)||amountCents<0)throw Error('Montant du remboursement invalide');refundCorrection={before:payment,after:{...payment,amount:amountCents/100,amountCents,allocations:[{...payment.allocations[0],amountCents:-amountCents}],active:amountCents>0,updatedBy:user.name,updatedAt:new Date().toISOString()}};}
  if(['movements','documents'].includes(kind)){
- const side=kind==='movements'?'supplier':'client';const allocations=list('settlements').filter(p=>p.side===side&&p.active!==false).flatMap(p=>p.allocations).filter(a=>a.billId===old.id);
+ const side=kind==='movements'?'supplier':'client';const allocations=list('settlements').filter(p=>p.side===side&&p.active!==false&&p.id!==refundCorrection?.before.id).flatMap(p=>p.allocations).filter(a=>a.billId===old.id);
  if(allocations.length){if(updated.active===false)throw Error('Désactivez les règlements liés avant de désactiver ce bon');if(Math.abs(allocations.reduce((n,a)=>n+a.amountCents,0))>Math.round((updated.total||0)*100))throw Error('Le total ne peut pas être inférieur aux règlements liés');const key=side==='supplier'?'supplierId':'clientId';if((old[key]||0)!==(updated[key]||0))throw Error('Désactivez les règlements liés avant de changer le tiers');}
  }
  if(kind==='expensePayments'&&updated.active!==false){
@@ -56,8 +57,8 @@ function handleRecordAdmin({db,body,user,list,save}){
  return [];
  };
  const differences=new Map();for(const [id,q] of stockEffects(old))differences.set(id,(differences.get(id)||0)-q);for(const [id,q] of stockEffects(updated))differences.set(id,(differences.get(id)||0)+q);
- for(const [id,delta] of differences){if(!delta)continue;const product=list('products').find(p=>p.id===id);if(!product||delta<0&&product.stock+delta<0&&!(kind==='documents'&&updated.type==='Facture'))throw Error('Stock insuffisant pour cette modification');save('products',{...product,stock:product.stock+delta},id);}
- updated.updatedAt=new Date().toISOString();updated.updatedBy=user.name;save(kind,updated,old.id);auditRecord(db,kind,old,updated,user,body.action==='setActive'?(updated.active?'Réactivation':'Désactivation'):'Modification',body.reason.trim());db.exec('COMMIT');return {id:old.id};
+ for(const [id,delta] of differences){if(!delta)continue;const product=list('products').find(p=>p.id===id);if(!product||delta<0&&product.stock+delta<0&&!(kind==='documents'&&['Facture','Retour'].includes(updated.type)))throw Error('Stock insuffisant pour cette modification');save('products',{...product,stock:product.stock+delta},id);}
+ if(refundCorrection){save('settlements',refundCorrection.after,refundCorrection.before.id);auditRecord(db,'settlements',refundCorrection.before,refundCorrection.after,user,'Correction remboursement retour',body.reason.trim());}updated.updatedAt=new Date().toISOString();updated.updatedBy=user.name;save(kind,updated,old.id);auditRecord(db,kind,old,updated,user,body.action==='setActive'?(updated.active?'Réactivation':'Désactivation'):'Modification',body.reason.trim());db.exec('COMMIT');return {id:old.id};
  }catch(e){db.exec('ROLLBACK');throw e;}
 }
 module.exports={setupRecordAudit,auditRecord,handleRecordAdmin};
