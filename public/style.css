@@ -98,3 +98,11 @@ aside{overflow-y:auto}aside nav{display:block;margin:24px -22px}aside nav button
 .client-statement-totals{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:24px;border-top:2px solid #dce6ec;margin-top:20px;padding-top:16px;break-inside:avoid}
 .client-statement-totals>div{min-width:150px}.client-statement-totals strong{display:block;font-size:1.35rem;margin-top:6px}
 @media print{.client-statement-debit,.client-statement-credit,.client-statement-totals{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Error messages above pages and open dialogs. */
+.app-error-notifications{position:fixed;inset:14px 14px auto auto;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;border:0;padding:0;margin:0;background:transparent;color:inherit;z-index:2147483647;pointer-events:auto}
+.app-error-notifications[data-popover-fallback]{display:block}.app-error-notifications:empty{display:none}
+.app-error-toast{display:flex;align-items:flex-start;gap:12px;margin:0 0 10px;padding:15px 13px 16px 16px;border-radius:5px;background:#b8342cf2;color:white;box-shadow:0 5px 20px #0003;pointer-events:auto;animation:app-error-enter .18s ease-out;max-height:min(42dvh,330px);overflow:auto;overscroll-behavior:contain}
+.app-error-toast-icon{flex:0 0 25px;margin-top:4px;color:white}.app-error-toast-icon svg{display:block;width:25px;height:29px}.app-error-toast-content{flex:1;min-width:0}.app-error-toast-content strong{display:block;margin:0 0 5px;font-size:15px;line-height:1.3}.app-error-toast-message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}
+.app-error-toast-close{position:sticky;top:0;flex:0 0 28px;background:transparent;color:white;padding:0;width:28px;min-height:28px;font-size:24px;line-height:1;border-radius:4px}.app-error-toast-close:hover,.app-error-toast-close:focus-visible{background:#ffffff26;outline:2px solid white;outline-offset:1px}
+@keyframes app-error-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.app-error-toast{animation:none}}@media print{.app-error-notifications{display:none!important}}
