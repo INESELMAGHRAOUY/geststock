@@ -1,109 +1,14 @@
-const jumiaProhibitedGroups=[
-  {
-    "name": "1. Produits cosmétiques & soins (blanchissants / dangereux)",
-    "items": [
-      "Crèmes blanchissantes à base de mercure",
-      "Crème Beauté Faiza",
-      "Crème Éclaircissante New Face",
-      "Crème Beauté Herbes Noor / Lata",
-      "Crème Nettoyante White Pearl Plus",
-      "Crème Blanchissante Silken",
-      "Crème de Nuit Collagène Plus Vitamine E",
-      "Crème Temulawak",
-      "Natural 99 Plus Vitamine E",
-      "Crème de Jour/Nuit Jiaoli",
-      "Crème Blanqueadora Lisso",
-      "Glutathione (avec extrait raisin)",
-      "Crème Due, Golden Pearl, Hoor!, Lisso, Jiaulihuic",
-      "Cleome White, Aneeza Gold, Pearl & Lotus",
-      "Crème Ginseng et Perle",
-      "Crème Éclaircissante au Thé Vert / Blanc duf",
-      "Crème ou produit Anti Acné"
-    ]
-  },
-  {
-    "name": "2. Médical & santé",
-    "items": [
-      "Équipement médical (Kits de test (glycémie, Kit de grossesse, etc…)",
-      "Échantillons médicaux",
-      "Trétinoïne, Hydroquinone",
-      "Hormones (stéroïdes, HGH)",
-      "Mélatonine +2mg",
-      "Stéthoscope",
-      "Nébulisateur",
-      "Glucomètre",
-      "Produit Nasal (Nettoyeur de Nez, Aspirateur de Nez)",
-      "Minoxidil 5%",
-      "Seringue"
-    ]
-  },
-  {
-    "name": "3. Armes & sécurité",
-    "items": [
-      "Jouets en forme d’armes",
-      "Menottes",
-      "Gaz lacrymogène / Pepper Spray",
-      "Tasers",
-      "Boucliers de police",
-      "Dispositifs de crochetage",
-      "Uniformes militaires"
-    ]
-  },
-  {
-    "name": "4. Électronique & accessoires",
-    "items": [
-      "Drones",
-      "Bloqueurs de signaux",
-      "IPTV / ISD (Exemple : BeInSport, Netflix, Shahid, etc…)",
-      "Cartes SIM",
-      "Traceur GPS"
-    ]
-  },
-  {
-    "name": "5. Produits liés au tabac / nicotine",
-    "items": [
-      "Tabac",
-      "Cigarettes",
-      "Cigarettes électroniques",
-      "Produits à base de nicotine"
-    ]
-  },
-  {
-    "name": "6. Produits dangereux / chimiques",
-    "items": [
-      "Explosifs / feux d’artifice / Pétards",
-      "Carburants",
-      "Substances toxiques",
-      "Produits radioactifs",
-      "Piles endommagées",
-      "Réactifs de laboratoire",
-      "Déchets"
-    ]
-  },
-  {
-    "name": "7. Bijoux, devises & pierres",
-    "items": [
-      "Devise",
-      "Diamants bruts"
-    ]
-  },
-  {
-    "name": "8. Autres produits divers",
-    "items": [
-      "Jouets sexuels",
-      "Nourriture (certains cas)",
-      "Lanternes célestes",
-      "Viande",
-      "Plantes vivantes",
-      "Jeux Vidéo (Piraté, Hacké, non officiel)",
-      "Broncho-Élixir",
-      "Pulvérisateur",
-      "Micro GSM Espion",
-      "CARTOUCHES DE GAZ"
-    ]
-  }
-];
+const jumiaProhibitedGroups=JumiaPolicy.groups;
 function jumiaProhibitedNormalize(value){return String(value).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr').trim();}
 function jumiaProhibitedList(query='',category=''){const terms=jumiaProhibitedNormalize(query).split(/\s+/).filter(Boolean);let count=0;const html=jumiaProhibitedGroups.map((group,i)=>{if(category!==''&&String(i)!==category)return '';const items=group.items.filter(item=>terms.every(term=>jumiaProhibitedNormalize(group.name+' '+item).includes(term)));count+=items.length;return items.length?`<section class="panel"><h4>${esc(group.name)}</h4><ul>${items.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></section>`:'';}).join('');return {count,html:html||'<p>Aucun produit correspondant à votre recherche.</p>'};}
-function jumiaProhibitedMarkup(){const list=jumiaProhibitedList();return `<section class="panel" data-jumia-prohibited><h3>Produits interdits sur Jumia Maroc</h3><p>Liste de référence issue de <a href="https://vendorhub.jumia.ma/fr/produits-interdits/" target="_blank" rel="noopener noreferrer">VendorHub Jumia Maroc — Produits interdits</a>. Consultez cette source pour les règles en vigueur et leurs précisions.</p><label>Rechercher un produit ou une famille<input type="search" data-prohibited-search placeholder="Ex. Faiza, mélatonine, minoxidil, drone…" autocomplete="off"></label><label>Famille<select data-prohibited-category><option value="">Toutes les familles</option>${jumiaProhibitedGroups.map((group,i)=>`<option value="${i}">${esc(group.name)}</option>`).join('')}</select></label><p data-prohibited-count role="status" aria-live="polite">${list.count} entrée(s) · ${jumiaProhibitedGroups.length} familles</p><div data-prohibited-results>${list.html}</div></section>`;}
+function jumiaProhibitedMarkup(){setTimeout(loadJumiaRestrictionWords,0);const list=jumiaProhibitedList();return `<section class="panel" data-jumia-prohibited><h3>Produits interdits sur Jumia Maroc</h3><p>Liste de référence issue de <a href="https://vendorhub.jumia.ma/fr/produits-interdits/" target="_blank" rel="noopener noreferrer">VendorHub Jumia Maroc — Produits interdits</a>. Consultez cette source pour les règles en vigueur et leurs précisions.</p><section class="panel"><h4>Mots et expressions à éviter</h4><p>Termes confirmés dans les refus Jumia ou ajoutés manuellement. Cette liste de mots se complète avec les retours des envois.</p><div data-restricted-words>Chargement des mots…</div><p data-restricted-message role="status"></p></section><label>Rechercher un produit ou une famille<input type="search" data-prohibited-search placeholder="Ex. Faiza, mélatonine, minoxidil, drone…" autocomplete="off"></label><label>Famille<select data-prohibited-category><option value="">Toutes les familles</option>${jumiaProhibitedGroups.map((group,i)=>`<option value="${i}">${esc(group.name)}</option>`).join('')}</select></label><p data-prohibited-count role="status" aria-live="polite">${list.count} entrée(s) · ${jumiaProhibitedGroups.length} familles</p><div data-prohibited-results>${list.html}</div></section>`;}
 if(typeof document!=='undefined')for(const type of ['input','change'])document.addEventListener(type,e=>{if(!e.target.matches('[data-prohibited-search],[data-prohibited-category]'))return;const panel=e.target.closest('[data-jumia-prohibited]'),list=jumiaProhibitedList(panel.querySelector('[data-prohibited-search]').value,panel.querySelector('[data-prohibited-category]').value);panel.querySelector('[data-prohibited-results]').innerHTML=list.html;panel.querySelector('[data-prohibited-count]').textContent=list.count+' entrée(s) trouvée(s)';});
+
+function jumiaPolicyNotice(report){if(!report?.findings?.length)return '<p>Contrôle des règles connues : aucun signalement détecté. Vérifiez toujours le produit et les règles officielles.</p>';return `<div role="alert"><strong>${report.blocked?'Création bloquée — restrictions Jumia':'Restrictions Jumia à vérifier avant création'}</strong><ul>${report.findings.map(f=>`<li>${esc(f.label)} · ${esc(f.field)} (${f.level==='block'?'bloquant':'vérification requise'})</li>`).join('')}</ul><a href="https://vendorhub.jumia.ma/fr/produits-interdits/" target="_blank" rel="noopener noreferrer">Consulter les règles officielles Jumia Maroc</a></div>`;}
+async function loadJumiaRestrictionWords(){const panel=document.querySelector('[data-jumia-prohibited]');if(!panel)return;try{const data=await api('jumiaRestrictions',{action:'list'});if(!panel.isConnected)return;panel.restrictionWords=data.words;renderJumiaRestrictionWords(panel,data);}catch(error){panel.querySelector('[data-restricted-message]').textContent=error.message;}}
+function renderJumiaRestrictionWords(panel,data){const query=jumiaProhibitedNormalize(panel.querySelector('[data-prohibited-search]')?.value||''),words=data.words.filter(w=>jumiaProhibitedNormalize(w.term).includes(query));panel.querySelector('[data-restricted-words]').innerHTML=`${words.length?table(['Expression','Origine','Actions'],words.map(w=>[esc(w.term),esc(w.source),data.canEdit&&w.source==='Ajout manuel'?`<button type="button" class="secondary" data-remove-jumia-word="${esc(w.term)}">Retirer</button>`:'Confirmé par Jumia'])):'<p>Aucun mot correspondant.</p>'}${data.canEdit?'<form data-restricted-word-form><label>Ajouter un mot ou une expression refusée<input name="term" maxlength="100" required placeholder="Expression exacte signalée par Jumia"></label><button>Ajouter à la liste</button></form>':''}`;panel.restrictionCanEdit=data.canEdit;}
+if(typeof document!=='undefined'){
+ document.addEventListener('input',e=>{if(!e.target.matches('[data-prohibited-search]'))return;const panel=e.target.closest('[data-jumia-prohibited]');if(panel.restrictionWords)renderJumiaRestrictionWords(panel,{words:panel.restrictionWords,canEdit:panel.restrictionCanEdit});});
+ document.addEventListener('submit',async e=>{if(!e.target.matches('[data-restricted-word-form]'))return;e.preventDefault();e.stopImmediatePropagation();const panel=e.target.closest('[data-jumia-prohibited]'),button=e.target.querySelector('button');button.disabled=true;try{const data=await api('jumiaRestrictions',{action:'add',term:e.target.elements.term.value});panel.restrictionWords=data.words;renderJumiaRestrictionWords(panel,data);panel.querySelector('[data-restricted-message]').textContent='Expression enregistrée : utilisée par le contrôle Jumia et les prochaines générations IA.';}catch(error){panel.querySelector('[data-restricted-message]').textContent=error.message;}finally{button.disabled=false;}},true);
+ document.addEventListener('click',async e=>{const button=e.target.closest('[data-remove-jumia-word]');if(!button)return;const panel=button.closest('[data-jumia-prohibited]');button.disabled=true;try{const data=await api('jumiaRestrictions',{action:'remove',term:button.dataset.removeJumiaWord});panel.restrictionWords=data.words;renderJumiaRestrictionWords(panel,data);}catch(error){panel.querySelector('[data-restricted-message]').textContent=error.message;button.disabled=false;}});
+}
