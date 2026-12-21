@@ -108,3 +108,5 @@ aside{overflow-y:auto}aside nav{display:block;margin:24px -22px}aside nav button
 @media(prefers-reduced-motion:reduce){.app-error-toast{animation:none}}@media print{.app-error-notifications{display:none!important}}
 
 .article-jumia-dialog{border:1px solid #d6e0e8;border-radius:14px;padding:18px;color:#203046}.article-jumia-dialog::backdrop{background:#11293dbb}.article-jumia-modal-header{position:sticky;top:-18px;display:flex;justify-content:flex-end;margin:-18px -18px 12px;padding:10px 12px 6px;background:white;z-index:3}.article-jumia-modal-close{display:grid;place-items:center;width:36px;height:36px;padding:0;font-size:28px;line-height:1}.article-jumia-modal-close:focus-visible{outline:2px solid #087f83;outline-offset:2px}
+.toolbar:has(.jumia-batch-toolbar){flex-wrap:wrap}.jumia-batch-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-basis:100%}.jumia-batch-toolbar span{font-size:13px;color:#526b80}.jumia-batch-table{overflow:auto}.jumia-batch-table td{vertical-align:top}.jumia-batch-dialog>h3{margin-top:0}
+.jumia-batch-dialog button:disabled{opacity:.5;cursor:not-allowed}
