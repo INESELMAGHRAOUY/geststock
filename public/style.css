@@ -106,3 +106,5 @@ aside{overflow-y:auto}aside nav{display:block;margin:24px -22px}aside nav button
 .app-error-toast-close{position:sticky;top:0;flex:0 0 28px;background:transparent;color:white;padding:0;width:28px;min-height:28px;font-size:24px;line-height:1;border-radius:4px}.app-error-toast-close:hover,.app-error-toast-close:focus-visible{background:#ffffff26;outline:2px solid white;outline-offset:1px}
 @keyframes app-error-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.app-error-toast{animation:none}}@media print{.app-error-notifications{display:none!important}}
+
+.article-jumia-dialog{border:1px solid #d6e0e8;border-radius:14px;padding:18px;color:#203046}.article-jumia-dialog::backdrop{background:#11293dbb}.article-jumia-modal-header{position:sticky;top:-18px;display:flex;justify-content:flex-end;margin:-18px -18px 12px;padding:10px 12px 6px;background:white;z-index:3}.article-jumia-modal-close{display:grid;place-items:center;width:36px;height:36px;padding:0;font-size:28px;line-height:1}.article-jumia-modal-close:focus-visible{outline:2px solid #087f83;outline-offset:2px}
