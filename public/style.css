@@ -135,3 +135,5 @@ button.app-edit-icon:hover{background:#ffe0b5}button.app-edit-icon:focus-visible
 .jumia-visible-status{display:inline-grid;place-items:center;width:23px;height:23px;border:2px solid;border-radius:50%;font-size:20px;line-height:1;font-weight:600}.jumia-visible-status.is-visible{color:#16844c}.jumia-visible-status.is-hidden{color:#f04444}.jumia-visible-status.is-unknown{color:#92a2b1;border-color:transparent}
 [data-jumia-listing-state]{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}[data-jumia-state-message]{color:#61788d;font-size:12px}
 @media(prefers-reduced-motion:reduce){.jumia-active-switch::after{transition:none}}
+
+button.app-edit-icon>svg{display:none}
