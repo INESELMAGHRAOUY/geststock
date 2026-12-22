@@ -110,3 +110,12 @@ aside{overflow-y:auto}aside nav{display:block;margin:24px -22px}aside nav button
 .article-jumia-dialog{border:1px solid #d6e0e8;border-radius:14px;padding:18px;color:#203046}.article-jumia-dialog::backdrop{background:#11293dbb}.article-jumia-modal-header{position:sticky;top:-18px;display:flex;justify-content:flex-end;margin:-18px -18px 12px;padding:10px 12px 6px;background:white;z-index:3}.article-jumia-modal-close{display:grid;place-items:center;width:36px;height:36px;padding:0;font-size:28px;line-height:1}.article-jumia-modal-close:focus-visible{outline:2px solid #087f83;outline-offset:2px}
 .toolbar:has(.jumia-batch-toolbar){flex-wrap:wrap}.jumia-batch-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-basis:100%}.jumia-batch-toolbar span{font-size:13px;color:#526b80}.jumia-batch-table{overflow:auto}.jumia-batch-table td{vertical-align:top}.jumia-batch-dialog>h3{margin-top:0}
 .jumia-batch-dialog button:disabled{opacity:.5;cursor:not-allowed}
+
+[data-jumia-final-review] [data-jumia-send-progress]{display:none}
+[data-jumia-final-review][data-sending]>:not(.edit-dialog-header):not([data-jumia-send-progress]){display:none!important}
+[data-jumia-final-review][data-sending] [data-jumia-send-progress]{display:flex;min-height:300px;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px 12px;color:#246078}
+[data-jumia-send-progress] strong{font-size:24px;color:#087f83}
+.jumia-upload-spinner{position:relative;display:block;width:104px;height:104px;animation:jumia-upload-spin 1.2s steps(12) infinite}
+.jumia-upload-spinner i{position:absolute;left:47px;top:39px;width:10px;height:26px;border-radius:8px;background:#1763ed;opacity:calc(.18 + var(--bar)*.074);transform:rotate(calc(var(--bar)*30deg)) translateY(-37px)}
+@keyframes jumia-upload-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.jumia-upload-spinner{animation:none}}
