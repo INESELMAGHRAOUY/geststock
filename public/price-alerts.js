@@ -3,6 +3,13 @@
   if(!product||product.productType&&product.productType!=='PARA')return [];
   return [['beautymarket','supplierUrl','BeautyMarket'],['parabudget','parabudgetUrl','CPO'],['universpara','universparaUrl','UniversPara'],['beautymall','beautymallUrl','BeautyMall']].flatMap(([source,field,label])=>{if(!product[field])return [];const r=checks.find(r=>r.productId===product.id&&(r.source||'beautymarket')===source&&r.url===product[field]);const age=now-Date.parse(r?.checkedAt);return r?.status==='available'&&r.priceCurrency==='MAD'&&Number.isSafeInteger(r.priceCents)&&r.priceCents>0&&age>=0&&age<86400000?[{source,label,priceCents:r.priceCents}]:[];}).sort((a,b)=>a.priceCents-b.priceCents);
  }
+ function jumiaSuggestedPrices(value,minimum=0){
+  const cents=Math.round(Number(value)*100),floor=Math.ceil(Number(minimum)*100);
+  if(!Number.isSafeInteger(cents)||cents<=0||!Number.isSafeInteger(floor)||floor<0)return {normal:'',promo:''};
+  let promo=Math.max(9,Math.round((cents/100-9)/10)*10+9);
+  if(promo*100<floor)promo=Math.max(promo,(Math.ceil((floor/100-9)/10)*10+9));
+  return {promo,normal:Math.ceil(promo/0.75)};
+ }
  function priceProfitability({salePrice,costCents,commissionPercent,shipping=6,transport=20,packaging=5,other=0,minimumProfit=0,costProfitPercent=0}){
   if(costCents===null||costCents===undefined)return {known:false,reason:'Prix d’achat à renseigner ou prix fournisseur frais indisponible.'};
   if(![salePrice,commissionPercent,shipping,transport,packaging,other,minimumProfit,costProfitPercent].every(n=>Number.isFinite(n)&&n>=0)||commissionPercent>=100||costProfitPercent>1000||!Number.isSafeInteger(costCents)||costCents<0)return {known:false,reason:'Vérifiez les prix, frais et commission (moins de 100 %).'};
@@ -11,7 +18,7 @@
   const minimumProfitFloorCents=Math.round(minimumProfit*100),proportionalProfitCents=Math.ceil(costCents*costProfitPercent/100),minimumProfitCents=Math.max(minimumProfitFloorCents,proportionalProfitCents);if(!Number.isSafeInteger(minimumProfitCents)||!Number.isSafeInteger(fixedCents+minimumProfitCents))return {known:false,reason:'Objectif de marge trop élevé.'};let minimumCents=Math.ceil((fixedCents+minimumProfitCents)/(1-commissionPercent/100));if(!Number.isSafeInteger(minimumCents))return {known:false,reason:'Commission trop proche de 100 % pour une estimation fiable.'};while(minimumCents-fixedCents-Math.round(minimumCents*commissionPercent/100)<minimumProfitCents)minimumCents++;
   return {known:true,costCents,fixedCents,commissionCents,marginCents,minimumCents,minimumProfitCents,minimumProfitFloorCents,proportionalProfitCents,costProfitPercent,belowTarget:marginCents<minimumProfitCents,loss:marginCents<0};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={supplierPriceOptions,priceProfitability};else{root.supplierPriceOptions=supplierPriceOptions;root.priceProfitability=priceProfitability;}
+ if(typeof module!=='undefined'&&module.exports)module.exports={supplierPriceOptions,priceProfitability,jumiaSuggestedPrices};else{root.jumiaSuggestedPrices=jumiaSuggestedPrices;root.supplierPriceOptions=supplierPriceOptions;root.priceProfitability=priceProfitability;}
 })(globalThis);
 if(typeof document!=='undefined'){
  const pricingDefaults=()=>typeof jumiaPricingFees==='function'?jumiaPricingFees(state.settings||{}):{transport:20,packaging:5,minimumProfit:0,costProfitPercent:25};
