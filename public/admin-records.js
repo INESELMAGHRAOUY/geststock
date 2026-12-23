@@ -48,14 +48,14 @@ function enhanceCompactActions(root=document){
   WhatsApp:{label:'Envoyer sur WhatsApp',style:'whatsapp',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.4-4.8a8.5 8.5 0 1 1 16.1-4.1Z"/><path d="m8.4 7.5 1.3 2.6-.9 1.1c.8 1.5 2 2.7 3.6 3.4l1.1-1 2.7 1.3c-.3 1.4-1.2 2-2.5 1.7-3.8-.9-6.7-3.8-7.3-6.5-.3-1.3.5-2.3 2-2.6Z"/></svg>'}
  };
  // Keep edit labels intact: edit-button-icons.js owns their shared pencil appearance.
- for(const button of root.querySelectorAll('button')){
+ for(const button of [...(root.matches?.('button')?[root]:[]),...root.querySelectorAll('button')]){
   const icon=icons[button.textContent.trim()];if(!icon||icon.style==='edit')continue;
   button.classList.add('compact-action','compact-action-'+icon.style);
   button.title=icon.label;button.setAttribute('aria-label',icon.label);button.innerHTML=icon.svg;
  }
 }
 if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'){
- let compactActionsScheduled=false;
- const observer=new MutationObserver(()=>{if(compactActionsScheduled)return;compactActionsScheduled=true;queueMicrotask(()=>{compactActionsScheduled=false;enhanceCompactActions();});});
+ let compactActionsScheduled=false;const roots=new Set();
+ const observer=new MutationObserver(records=>{for(const record of records){const button=(record.target.nodeType===3?record.target.parentElement:record.target).closest?.('button');if(button)roots.add(button);for(const node of record.addedNodes)if(node instanceof Element&&(node.matches('button')||node.querySelector('button')))roots.add(node);}if(!roots.size||compactActionsScheduled)return;compactActionsScheduled=true;(typeof requestAnimationFrame==='function'?requestAnimationFrame:setTimeout)(()=>{compactActionsScheduled=false;const batch=[...roots];roots.clear();for(const root of batch)if(root.isConnected&&!batch.some(parent=>parent!==root&&parent.contains(root)))enhanceCompactActions(root);});});
  observer.observe(document.body,{childList:true,subtree:true,characterData:true});enhanceCompactActions();
 }
