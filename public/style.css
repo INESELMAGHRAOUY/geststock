@@ -148,3 +148,5 @@ button.jumia-inline-price{position:relative;display:inline-flex;align-items:cent
 .jumia-catalog-import{margin:10px 0;color:#6b7d90;font-size:12px}.jumia-catalog-import>summary{cursor:pointer;padding:6px 0}.jumia-catalog-import[open]>summary{margin-bottom:10px}
 
 .client-invoice-details{min-width:360px}.client-invoice-details table{font-size:12px}.statement-product{display:flex;align-items:center;gap:8px}.statement-product img{width:40px;height:44px;object-fit:contain;flex-shrink:0}.client-invoice-details small{color:#687b8c}@media print{.statement-product img{width:30px;height:34px}.client-invoice-details{min-width:0}.client-invoice-details tr{break-inside:avoid}}
+
+.jumia-qc-button{padding:0;background:none;color:#607b8c;font-size:10px;min-height:16px;border-radius:0;text-align:left}.jumia-qc-button.is-rejected{color:#b52925;font-weight:700}.jumia-qc-reason{background:#fff1ef;border-left:4px solid #bf3930;padding:12px}.jumia-content-review{white-space:pre-wrap;font:inherit;max-height:300px;overflow:auto}
