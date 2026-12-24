@@ -276,6 +276,11 @@ const server=http.createServer(async(req,res)=>{
  const settings=JSON.parse(db.prepare('SELECT data FROM settings WHERE id=1').get()?.data||'{}'),client=list('clients').find(c=>c.id===invoice.clientId)||{},buffer=await invoicePdf(invoice,settings,client);
  res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="document-'+invoice.id+'.pdf"');res.setHeader('Cache-Control','no-store');return res.end(buffer);
  }
+ if(req.method==='GET'&&url.pathname==='/api/client-statement-excel'){
+ const principal=principalJumiaState(list,db.prepare('SELECT access_profile,jumia_store_ids FROM users').all()),snapshot=Object.fromEntries(['clients','documents','settlements','products'].map(k=>[k,principal.read(k)]));snapshot.personalLoanEvents=currentUser.role==='admin'?personalLoans.read(currentUser).events:[];
+ const settings=JSON.parse(db.prepare('SELECT data FROM settings WHERE id=1').get()?.data||'{}'),clientId=Number(url.searchParams.get('clientId')),bytes=require('./client-statement-excel').clientStatementWorkbook({user:currentUser,state:snapshot,clientId,company:settings.name||'GestStock'});
+ res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition','attachment; filename="releve-client-'+clientId+'.xlsx"');res.setHeader('Cache-Control','no-store');return res.end(bytes);
+ }
  if(req.method==='GET'&&url.pathname==='/api/personal-loans')return res.end(JSON.stringify(personalLoans.read(currentUser)));
  if(req.method==='GET'&&url.pathname==='/api/personal-finance')return res.end(JSON.stringify(personalFinance.read(currentUser)));
  if(req.method==='GET'&&url.pathname==='/api/bank-statements'){return res.end(JSON.stringify({rows:bankImport.summaries(currentUser),treasuryCredits:bankImport.treasuryCredits(currentUser),treasuryDebits:bankImport.treasuryDebits(currentUser)}));}
