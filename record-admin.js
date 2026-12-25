@@ -31,7 +31,7 @@ function handleRecordAdmin({db,body,user,list,save}){
  if(data.operationMode!==undefined&&data.operationMode!==previousMode){
  if(old.active===false)throw Error('Réactivez cette opération avant de changer son mode');
  const {normalizeClientOperation}=require('./client-operation'),operation=normalizeClientOperation({...updated,...data},list);
- if(operation.type!==old.type)throw Error('Conservez le type de document');
+ const returnConversion=old.type==='Facture'&&operation.mode==='returnCredit';if(operation.type!==old.type&&!returnConversion)throw Error('Conservez le type de document');if(returnConversion&&data.confirmReturnConversion!==true)throw Error('Confirmez la conversion de la facture en Retour Crédit');
  const payments=list('settlements').filter(p=>p.side==='client'&&(p.sourceDocumentId===old.id||(p.allocations||[]).some(a=>a.billId===old.id)));
  if(JSON.stringify(payments)!==data.expectedPayments)throw Error('Les règlements ont changé. Rouvrez le formulaire');
  const active=payments.filter(p=>p.active!==false);
